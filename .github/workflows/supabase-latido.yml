@@ -1,0 +1,26 @@
+# Mantiene despierto el proyecto de Supabase (plan gratuito): Supabase pausa los proyectos gratuitos
+# que pasan una semana sin actividad en la base de datos. Esto le hace una consulta pequeña cada día.
+# La llave de abajo es la PUBLICABLE (la misma que va dentro de Mekka): no es secreta y no puede leer tus tablas.
+name: Latido Supabase
+on:
+  schedule:
+    - cron: "17 14 * * *"     # todos los días, 8:17 a. m. de la Ciudad de México
+  workflow_dispatch: {}
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta a Supabase
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/r -w "%{http_code}" -X POST \
+              -H "apikey: ${SUPABASE_PUBLICA}" -H "Content-Type: application/json" \
+              "${SUPABASE_URL}/rest/v1/rpc/latido")
+            echo "Intento $i: HTTP $code $(cat /tmp/r)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Supabase no respondió. Si el proyecto está pausado, entra al panel y da Resume project." && exit 1
+        env:
+          SUPABASE_URL: https://jizqysazuyudozvvmqkm.supabase.co
+          SUPABASE_PUBLICA: sb_publishable_HvsVRyqvOZAFNkUojzddIQ_ZE9WbJWD
