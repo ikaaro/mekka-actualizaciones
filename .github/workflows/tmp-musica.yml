@@ -2,7 +2,6 @@ name: tmp-musica
 on:
   push:
     branches: [tmp-musica]
-    paths: [url_locucion.txt]
 permissions:
   contents: write
 jobs:
