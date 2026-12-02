@@ -1,0 +1,18 @@
+name: tmp-locucion
+on:
+  push:
+    branches: [tmp-locucion]
+    paths: [url_locucion.txt]
+permissions:
+  contents: write
+jobs:
+  bajar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: tmp-locucion }
+      - run: |
+          curl -fsSL "$(cat url_locucion.txt)" -o locucion.mp3
+          ls -l locucion.mp3
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add locucion.mp3 && git commit -m "locucion" && git push
