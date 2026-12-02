@@ -1,7 +1,7 @@
-name: tmp-locucion
+name: tmp-musica
 on:
   push:
-    branches: [tmp-locucion]
+    branches: [tmp-musica]
     paths: [url_locucion.txt]
 permissions:
   contents: write
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: tmp-locucion }
+        with: { ref: tmp-musica }
       - run: |
           curl -fsSL "$(cat url_locucion.txt)" -o musica.mp3
           ls -l musica.mp3
