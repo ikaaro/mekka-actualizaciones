@@ -22,6 +22,7 @@
 <style>
   :root{
     --bg:#070707; --sup:#0A0A0A; --t1:#FFFFFF; --t2:#F2F2F2; --t3:#A8A8A8; --t4:#9A9A9A; --t5:#6E6E6E;
+    --ac:#F5F5F5; --ac-rgb:255,255,255; --ac-on:#0A0A0A; --ac-t:#FFFFFF;   /* [color-v1] color del sistema de la PC (lo pone ponerColor) */
     --borde:rgba(255,255,255,.14); --borde2:rgba(255,255,255,.08);
     --ok:#7BC47F; --warn:#D9C6A3; --err:#E5675D;
     --mono:'Michroma', 'Segoe UI', sans-serif; --sans:'Manrope', 'Segoe UI', system-ui, sans-serif;
@@ -31,8 +32,8 @@
   html,body{ margin:0; background:var(--bg); color:var(--t2); font-family:var(--sans); font-size:15px; line-height:1.5; }
   body{ min-height:100dvh; overflow-x:hidden; }
   body::before{ content:""; position:fixed; inset:-20%; pointer-events:none; z-index:0;
-    background:radial-gradient(40% 35% at 15% 10%, rgba(255,255,255,.14), transparent 70%),
-               radial-gradient(35% 30% at 90% 80%, rgba(255,255,255,.10), transparent 70%); }
+    background:radial-gradient(40% 35% at 15% 10%, rgba(var(--ac-rgb),.22), transparent 70%),
+               radial-gradient(35% 30% at 90% 80%, rgba(var(--ac-rgb),.14), transparent 70%); }
   button{ font-family:inherit; }
   .glass{ background:linear-gradient(135deg, rgba(255,255,255,.11), rgba(255,255,255,.03));
     -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
@@ -40,7 +41,7 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05), 0 24px 70px rgba(0,0,0,.55); }
   .etq{ font-family:var(--mono); font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--t4); }
   .btn{ display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:52px; padding:0 26px; border-radius:999px;
-    border:0; background:#F5F5F5; color:#0A0A0A; font-weight:600; font-size:15px; cursor:pointer; transition:transform .15s, opacity .15s; text-decoration:none; }
+    border:0; background:var(--ac); color:var(--ac-on); font-weight:600; font-size:15px; cursor:pointer; transition:transform .15s, opacity .15s; text-decoration:none; }
   .btn:active{ transform:scale(.98); }
   .btn.sec{ background:transparent; color:var(--t2); border:1px solid rgba(255,255,255,.22); }
   .btn.mini{ min-height:40px; padding:0 16px; font-size:13.5px; }
@@ -68,7 +69,7 @@
   #cargando{ position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(7,7,7,.75); }
   #cargando .caja{ width:min(320px, 86vw); padding:26px; border-radius:28px; text-align:center; }
   #cargando .barra{ height:4px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; margin:18px 0 10px; }
-  #cargando .barra i{ display:block; height:100%; width:30%; background:#F5F5F5; border-radius:999px; transition:width .25s; }
+  #cargando .barra i{ display:block; height:100%; width:30%; background:var(--ac); border-radius:999px; transition:width .25s; }
   #cargando .txt{ font-size:13px; color:var(--t3); }
 
   /* ---------- Elegir gimnasio / copia ---------- */
@@ -95,11 +96,11 @@
   @media (max-width:430px){ .tabs{ gap:2px; padding:5px; } .tab{ flex-direction:column; justify-content:center; gap:2px; min-height:50px; padding:0 11px; font-size:11px; } }
   .stock{ font-weight:700; color:var(--t1); } .stock.bajo{ color:var(--warn); } .stock.cero{ color:var(--err); }
   .aviso-vista{ font-size:12.5px; color:var(--t4); margin:-6px 0 14px; }
-  .tab.activa{ background:#F5F5F5; color:#0A0A0A; }
+  .tab.activa{ background:var(--ac); color:var(--ac-on); }
 
   .kpis{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
   .kpi{ padding:16px; border-radius:22px; min-width:0; }
-  .kpi b{ display:block; font-size:clamp(24px, 6.5vw, 30px); letter-spacing:-.03em; color:var(--t1); font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kpi b{ display:block; font-size:clamp(24px, 6.5vw, 30px); letter-spacing:-.03em; color:var(--ac-t); font-weight:700; margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .kpi small{ display:block; color:var(--t4); font-size:12px; margin-top:2px; }
   .kpi.ancho{ grid-column:1/-1; }
   .tarjeta{ border-radius:26px; padding:18px; margin-bottom:14px; }
@@ -109,7 +110,7 @@
 
   .fila{ display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--borde2); cursor:pointer; }
   .fila:first-child{ border-top:0; }
-  .ini{ width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.08); color:var(--t1); font-weight:600; font-size:14px; flex-shrink:0; }
+  .ini{ width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; background:rgba(var(--ac-rgb),.16); color:var(--ac-t); font-weight:600; font-size:14px; flex-shrink:0; }
   .fila .nom{ flex:1; min-width:0; }
   .fila .nom b{ display:block; font-weight:600; color:var(--t1); font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .fila .nom small{ display:block; color:var(--t4); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -132,22 +133,22 @@
   .chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; scrollbar-width:none; }
   .chips::-webkit-scrollbar{ display:none; }
   .chip{ flex-shrink:0; min-height:38px; padding:0 15px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:transparent; color:var(--t2); font-size:13px; font-weight:500; cursor:pointer; }
-  .chip.activa{ background:#F5F5F5; color:#0A0A0A; border-color:#F5F5F5; }
+  .chip.activa{ background:var(--ac); color:var(--ac-on); border-color:var(--ac); }
   .chip small{ opacity:.6; margin-left:4px; }
 
   .barras{ display:flex; align-items:flex-end; gap:3px; height:150px; padding-top:10px; }
-  .barras div{ flex:1; background:rgba(255,255,255,.85); border-radius:4px 4px 1px 1px; min-height:2px; position:relative; }
+  .barras div{ flex:1; background:rgba(var(--ac-rgb),.72); border-radius:4px 4px 1px 1px; min-height:2px; position:relative; }
   .barras div.cero{ background:rgba(255,255,255,.12); }
-  .barras div.hoy{ background:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.5); }
+  .barras div.hoy{ background:var(--ac); box-shadow:0 0 0 1px rgba(var(--ac-rgb),.5); }
   .ejes{ display:flex; justify-content:space-between; font-size:11px; color:var(--t5); margin-top:6px; }
   .reparto{ display:flex; flex-direction:column; gap:10px; }
   .reparto .r{ display:flex; justify-content:space-between; font-size:14px; }
   .reparto .r span{ color:var(--t3); }
   .reparto .r b{ color:var(--t1); font-weight:600; }
   .linea{ height:6px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; display:flex; }
-  .linea i{ display:block; height:100%; background:#F5F5F5; }
-  .linea i + i{ background:#8E8E8E; }
-  .linea i + i + i{ background:#4A4A4A; }
+  .linea i{ display:block; height:100%; background:var(--ac); }
+  .linea i + i{ background:rgba(var(--ac-rgb),.5); }
+  .linea i + i + i{ background:rgba(var(--ac-rgb),.25); }
 
   /* ---------- Hoja de socio ---------- */
   #hoja{ position:fixed; inset:0; z-index:40; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
@@ -249,6 +250,23 @@
   const fCorta = s => { if(!s) return ''; const [a, m, d] = s.slice(0, 10).split('-').map(Number); return `${d} ${MES[m - 1]}${a !== new Date().getFullYear() ? ' ' + a : ''}`; };
   const iniciales = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
   const telLimpio = t => String(t || '').replace(/\D/g, '');
+
+  // ------------------------------------------------------------------ [color-v1] el mismo color que el sistema de la PC
+  // Mismos colores que config_db.py. Se guarda en este teléfono para que la entrada ya salga con el color del gimnasio.
+  const TEMAS = { sage: '#9AA58A', champagne: '#D9C6A3', terracota: '#B8826A' };
+  function ponerColor(hex){
+    if(!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
+    const c = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), lum = v => (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
+    const t = c.slice(); for(let i = 0; i < 12 && lum(t) < 0.5; i++) for(let k = 0; k < 3; k++) t[k] = Math.round(t[k] + (255 - t[k]) * 0.12);   // en textos: más claro si el color es muy oscuro
+    const r = document.documentElement.style;
+    r.setProperty('--ac', hex); r.setProperty('--ac-rgb', c.join(',')); r.setProperty('--ac-on', lum(c) > (hex.toUpperCase() === TEMAS.terracota ? 0 : 0.55) ? '#0A0A0A' : '#FFFFFF'); r.setProperty('--ac-t', 'rgb(' + t.join(',') + ')');
+    try{ localStorage.setItem('mekka_color', hex); }catch(e){}
+  }
+  function colorDe(cfg, tipo){
+    if(!cfg.color){ if(tipo !== 'vista') ponerColor(TEMAS.sage); return; }      // vista de un Mekka sin actualizar: no trae el color, se queda el último
+    ponerColor(cfg.color === 'custom' && /^#[0-9a-f]{6}$/i.test(cfg.color_custom || '') ? cfg.color_custom : TEMAS[cfg.color] || TEMAS.sage);
+  }
+  try{ ponerColor(localStorage.getItem('mekka_color')); }catch(e){}
 
   let token = '', tokenCliente = null, archivosGym = [], archivoActual = null;
   let D = null;          // datos listos para mostrar
@@ -402,6 +420,7 @@
   function preparar(r){
     const db = r.db('socios.db');
     const cfg = {}; db.filas('config').forEach(f => { cfg[f.clave] = f.valor; });
+    colorDe(cfg, (r.manifest || {}).tipo);
     const hoy = iso(new Date());
     const socios = new Map();
     db.filas('socios').forEach(s => {
