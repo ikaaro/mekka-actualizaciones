@@ -706,7 +706,7 @@
       </div>
       <div class="tarjeta glass" style="margin-top:14px"><h2>Últimos cobros</h2><p class="sub">${esc(MESES[m - 1])} ${a}</p><div id="lCobros"></div></div>`;
     $('meses').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mesSel = b.dataset.m; pintarIngresos(); });
-    if(D.vista) $('meses').insertAdjacentHTML('afterend', '<div class="aviso-vista">La vista rápida trae solo el mes en curso. ${verTodos ? 'Para ver meses anteriores, entra a un gimnasio y abre su respaldo completo.' : 'Los meses anteriores están en el respaldo completo (botón del reloj arriba).'}</div>');
+    if(D.vista) $('meses').insertAdjacentHTML('afterend', '<div class="aviso-vista">La vista rápida trae solo el mes en curso. ' + (verTodos ? 'Para ver meses anteriores, entra a un gimnasio y abre su respaldo completo.' : 'Los meses anteriores están en el respaldo completo (botón del reloj arriba).') + '</div>');
     const NOM = { efectivo: 'Efectivo', digital: 'Tarjeta / transf.', mp: 'Mercado Pago' };
     $('lCobros').innerHTML = del.length ? del.slice(0, 60).map(c => `<div class="fila" style="cursor:default"><div class="nom"><b>${esc(c.socio || c.concepto)}</b><small>${esc(c.socio ? c.concepto : 'Productos')} · ${esc(fCorta(c.fecha))}${c.hora ? ' ' + esc(c.hora) : ''} · ${NOM[c.metodo]}</small></div><div class="der"><b>${pesos(c.monto)}</b></div></div>`).join('')
       + (del.length > 60 ? `<div class="vacio">Y ${del.length - 60} cobros más.</div>` : '') : '<div class="vacio">Sin cobros en este mes.</div>';
