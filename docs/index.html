@@ -150,6 +150,14 @@
   .linea i + i{ background:rgba(var(--ac-rgb),.5); }
   .linea i + i + i{ background:rgba(var(--ac-rgb),.25); }
 
+  /* ---------- [multi-v1] todos los gimnasios ---------- */
+  .gym .tit{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; } .gym .tit h1{ min-width:0; overflow-wrap:anywhere; }
+  .cambiar{ flex:none; min-height:44px; padding:0 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.05); color:var(--t1); font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .sucu{ display:block; width:100%; text-align:left; background:none; border:0; border-top:1px solid var(--borde2); padding:14px 0; color:inherit; font:inherit; cursor:pointer; } .sucu:first-of-type{ border-top:0; }
+  .sucu .f1{ display:flex; justify-content:space-between; gap:14px; align-items:baseline; } .sucu b{ color:var(--t1); font-size:15px; font-weight:600; overflow-wrap:anywhere; } .sucu .f1 b + b{ font-variant-numeric:tabular-nums; flex:none; }
+  .sucu small{ display:block; color:var(--t4); font-size:12.5px; margin-top:3px; } .sucu .br{ display:block; height:5px; border-radius:999px; background:rgba(255,255,255,.08); margin-top:10px; overflow:hidden; } .sucu .br i{ display:block; height:100%; border-radius:999px; background:var(--ac); }
+  .opc.todos{ background:var(--ac); color:var(--ac-on); border-color:transparent; min-height:76px; } .opc.todos small{ color:inherit; opacity:.75; }
+
   /* ---------- Hoja de socio ---------- */
   #hoja{ position:fixed; inset:0; z-index:40; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.55); }
   #hoja .panel{ width:min(620px, 100%); max-height:88dvh; overflow:auto; border-radius:30px 30px 0 0; padding:10px 20px calc(24px + var(--seguro-abajo)); background:#0F0F0F; border:1px solid var(--borde); border-bottom:0; }
@@ -219,7 +227,7 @@
       <button class="ico-btn" id="btnSalir" aria-label="Salir" title="Salir" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
     </div>
   </div>
-  <div class="gym"><span class="etq">Tu gimnasio</span><h1 id="gymNombre"></h1><div class="datos" id="gymDatos"></div></div>
+  <div class="gym"><span class="etq" id="gymEtq">Tu gimnasio</span><div class="tit"><h1 id="gymNombre"></h1><button class="cambiar oculto" id="btnCambiar" type="button">Cambiar</button></div><div class="datos" id="gymDatos"></div></div>
   <div id="vista"></div>
   <nav class="tabs glass" aria-label="Secciones">
     <button class="tab activa" data-v="resumen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Resumen</button>
@@ -355,7 +363,51 @@
     return out.buffer;
   }
 
-  async function buscarCopias(){
+  // ------------------------------------------------------------------ [multi-v1] varios gimnasios con la misma cuenta
+  let gimnasios = [], verTodos = false, gymActual = '';
+  const abrirGym = g => { verTodos = false; gymActual = g.k; archivosGym = g.archivos; return abrirArchivo(archivosGym[0]); };
+  function elegirGym(volver){
+    elegirLista('¿Qué quieres ver?', 'Tienes ' + gimnasios.length + ' gimnasios', [{ t: 'Todos mis gimnasios', s: 'Ganancias y socios sumados', c: 'todos', fn: abrirTodos }]
+      .concat(gimnasios.map(g => ({ t: g.nombre, s: 'Última copia: ' + cuando(fechaDe(g.archivos[0])), fn: () => abrirGym(g) }))), volver);
+  }
+  async function abrirTodos(){
+    cargando(true, 'Descargando tus gimnasios', 5);
+    try{
+      const partes = [];
+      for(let i = 0; i < gimnasios.length; i++){
+        const g = gimnasios[i], a = g.archivos[0], base = 5 + i * 85 / gimnasios.length;
+        cargando(true, 'Abriendo ' + g.nombre, base);
+        const buf = await drive('/files/' + encodeURIComponent(a.id) + '?alt=media', a.size || true, p => cargando(true, 'Abriendo ' + g.nombre, base + p * 80 / gimnasios.length));
+        partes.push(Object.assign(preparar(await MekkaLector.abrir(buf)), { grupo: g }));
+      }
+      verTodos = true; archivosGym = []; archivoActual = null;
+      D = juntar(partes);
+      cargando(false); pintarCabecera(); ir('resumen'); mostrar('app');
+    }catch(err){ error(err.message || 'No se pudieron abrir tus gimnasios.'); }
+  }
+  function juntar(partes){          // un solo juego de datos con todo; cada socio cuenta una vez, en el gimnasio donde se registró
+    const T = Object.assign({}, partes[0], { gym: 'Todos mis gimnasios', partes, socios: [], cobros: [], productos: [], vendidos: {}, comprados: {}, accesosHoy: 0, unicosHoy: 0 });
+    partes.forEach((p, i) => {
+      const n = p.grupo.nombre, con = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k + ' · ' + n, v]));
+      p.socios.filter(s => !s.deOtra).forEach(s => T.socios.push(Object.assign({}, s, { id: (i + 1) * 1e8 + s.id, gym: n })));
+      p.cobros.forEach(c => T.cobros.push(Object.assign({}, c, { socio: [c.socio, n].filter(Boolean).join(' · ') })));
+      p.productos.forEach(x => T.productos.push(Object.assign({}, x, { nombre: x.nombre + ' · ' + n })));
+      Object.assign(T.vendidos, con(p.vendidos)); Object.assign(T.comprados, con(p.comprados));
+      T.accesosHoy += p.accesosHoy; T.unicosHoy += p.unicosHoy;
+    });
+    T.cobros.sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+    T.fecha = partes.map(p => p.fecha).filter(Boolean).sort()[0] || ''; T.vista = partes.every(p => p.vista);
+    return T;
+  }
+  function tarjetaGimnasios(){
+    const mes = D.hoy.slice(0, 7), suma = (p, a, b) => p.cobros.filter(c => c.fecha >= a && c.fecha <= b).reduce((t, c) => t + c.monto, 0);
+    const f = D.partes.map(p => ({ p, mes: suma(p, mes + '-01', mes + '-31'), hoy: suma(p, D.hoy, D.hoy), act: p.socios.filter(s => !s.deOtra && (s.estado === 'activa' || s.estado === 'pronto')).length })).sort((a, b) => b.mes - a.mes);
+    const max = Math.max(1, ...f.map(x => x.mes));
+    return `<div class="tarjeta glass" id="lGims"><h2>Ganancias por gimnasio</h2><p class="sub">En ${MESES[+mes.slice(5) - 1]}. Toca uno para ver su detalle.</p>${f.map(x => `<button type="button" class="sucu" data-k="${esc(x.p.grupo.k)}"><span class="f1"><b>${esc(x.p.grupo.nombre)}</b><b>${pesos(x.mes)}</b></span>
+      <small>Hoy ${pesos(x.hoy)} · ${x.act} ${x.act === 1 ? 'socio activo' : 'socios activos'} · datos de ${esc(cuando(x.p.fecha).replace(/^(Hoy|Ayer)/, y => y.toLowerCase()))}</small><span class="br"><i style="width:${Math.round(x.mes * 100 / max)}%"></i></span></button>`).join('')}</div>`;
+  }
+
+  async function buscarCopias(seguir){
     cargando(true, 'Buscando tus copias en Google Drive', 15);
     try{
       const q = "appProperties has { key='mekka' and value='1' } and trashed=false";
@@ -363,12 +415,20 @@
         fields: 'files(id,name,createdTime,size,appProperties)' }));
       const archivos = r.files || [];
       if(!archivos.length){ error('No encontramos copias de Mekka en ese Google Drive. Revisa que sea la misma cuenta que conectaste en Mekka (Configuración › Datos › Respaldo en Google Drive) y que ya se haya subido la primera copia.'); return; }
-      const grupos = {};
-      archivos.forEach(a => { const g = (a.appProperties && a.appProperties.gym) || 'Mi gimnasio'; (grupos[g] = grupos[g] || []).push(a); });
-      const nombres = Object.keys(grupos);
-      if(nombres.length === 1){ archivosGym = grupos[nombres[0]]; return abrirArchivo(archivosGym[0]); }
-      cargando(false);
-      elegirLista('Tienes varios gimnasios', 'Gimnasios', nombres.map(n => ({ t: n, s: 'Última copia: ' + cuando(fechaDe(grupos[n][0])), fn: () => { archivosGym = grupos[n]; abrirArchivo(archivosGym[0]); } })), () => mostrar('inicio'));
+      // [multi-v1] un grupo por sucursal; las copias viejas de esa misma computadora, de antes de encender Multisucursal, no cuentan
+      const pr = a => a.appProperties || {}, conSuc = new Set(archivos.filter(a => pr(a).suc).map(a => pr(a).equipo)), grupos = new Map();
+      archivos.forEach(a => {
+        const p = pr(a); if(!p.suc && p.equipo && conSuc.has(p.equipo)) return;
+        const k = p.suc || p.gym || 'Mi gimnasio';
+        if(!grupos.has(k)) grupos.set(k, { k, nombre: p.gym || 'Mi gimnasio', archivos: [] });
+        grupos.get(k).archivos.push(a);
+      });
+      gimnasios = [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      if(gimnasios.length === 1){ verTodos = false; archivosGym = gimnasios[0].archivos; return abrirArchivo(archivosGym[0]); }
+      if(seguir && verTodos) return abrirTodos();
+      const mismo = seguir && gimnasios.find(g => g.k === gymActual);
+      if(mismo) return abrirGym(mismo);
+      cargando(false); elegirGym(() => mostrar('inicio'));
     }catch(err){ error(err.message); }
   }
 
@@ -386,7 +446,7 @@
 
   function elegirLista(titulo, etq, opciones, volver){
     $('elegirTitulo').textContent = titulo; $('elegirEtq').textContent = etq;
-    $('elegirLista').innerHTML = opciones.map((o, i) => `<button class="opc" type="button" data-i="${i}"><span>${esc(o.t)}<small>${esc(o.s || '')}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg></button>`).join('');
+    $('elegirLista').innerHTML = opciones.map((o, i) => `<button class="opc ${o.c || ''}" type="button" data-i="${i}"><span>${esc(o.t)}<small>${esc(o.s || '')}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg></button>`).join('');
     $('elegirLista').querySelectorAll('.opc').forEach(b => b.onclick = () => opciones[+b.dataset.i].fn());
     $('elegirVolver').onclick = volver;
     mostrar('elegir');
@@ -397,15 +457,15 @@
     elegirLista('Copias anteriores', 'Historial', archivosGym.map(a => ({ t: cuando(fechaDe(a)), s: ((a.appProperties && a.appProperties.tipo) === 'vista' ? 'Vista rápida' : 'Respaldo completo') + (a.size ? ' · ' + tam(+a.size) : '') + (a === archivoActual ? ' · la que estás viendo' : ''), fn: () => abrirArchivo(a) })), () => mostrar('app'));
   };
   $('btnRecargar').onclick = () => {
-    if(!archivosGym.length && !leerSes().recordar){ $('archivo').click(); return; }
+    if(!archivosGym.length && !verTodos && !leerSes().recordar){ $('archivo').click(); return; }
     const t = tokenVigente();
-    if(t){ token = t; buscarCopias(); return; }
+    if(t){ token = t; buscarCopias(true); return; }
     $('btnGoogle').click();      // venció la hora de Google: se renueva con este mismo toque
   };
   $('btnSalir').onclick = () => {
     if(token && window.google && google.accounts && google.accounts.oauth2) try{ google.accounts.oauth2.revoke(token, () => {}); }catch(e){}
     token = ''; borrarSes(); pintarBotonGoogle();
-    D = null; archivosGym = []; archivoActual = null; $('vista').innerHTML = ''; $('iniErr').textContent = ''; mostrar('inicio');
+    D = null; archivosGym = []; archivoActual = null; gimnasios = []; verTodos = false; gymActual = ''; $('vista').innerHTML = ''; $('iniErr').textContent = ''; mostrar('inicio');
   };
 
   // ------------------------------------------------------------------ datos
@@ -425,7 +485,7 @@
     const socios = new Map();
     db.filas('socios').forEach(s => {
       const nombre = [s.nombre, s.apellido_paterno, s.apellido_materno].filter(Boolean).join(' ').trim() || 'Sin nombre';
-      socios.set(s.id, { id: s.id, nombre, telefono: s.telefono || '', correo: s.correo || '', membs: [], accesos: [] });
+      socios.set(s.id, { id: s.id, nombre, telefono: s.telefono || '', correo: s.correo || '', membs: [], accesos: [], deOtra: !!s.suc_origen });
     });
     const membs = db.filas('socio_membresias');
     membs.forEach(m => { const s = socios.get(m.socio_id); if(s) s.membs.push(m); });
@@ -497,11 +557,16 @@
     return `hace ${Math.round(h / 24)} días`;
   }
   function pintarCabecera(){
+    const g = !verTodos && gimnasios.length > 1 && gimnasios.find(x => x.k === gymActual); if(g) D.gym = g.nombre;
     $('gymNombre').textContent = D.gym;
+    $('gymEtq').textContent = verTodos ? 'Tus ' + D.partes.length + ' gimnasios' : 'Tu gimnasio';
+    $('btnCambiar').classList.toggle('oculto', gimnasios.length < 2); $('btnCopias').classList.toggle('oculto', verTodos);
     const viejo = D.fecha && (Date.now() - new Date(D.fecha.replace(' ', 'T'))) > 6 * 3600e3;
     $('gymDatos').innerHTML = D.fecha ? `<span class="punto${viejo ? ' viejo' : ''}"></span>${D.vista ? 'Vista rápida' : 'Respaldo completo'} de ${esc(cuando(D.fecha).replace(/^(Hoy|Ayer)/, x => x.toLowerCase()))} · ${esc(hace(D.fecha))}` : '';
     document.title = D.gym + ' · Mekka';
   }
+
+  $('btnCambiar').onclick = () => elegirGym(() => mostrar('app'));
 
   // ------------------------------------------------------------------ vistas
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => ir(b.dataset.v));
@@ -516,7 +581,7 @@
     const est = { activa: 'Activa', pronto: 'Vence ' + fCorta(s.vence), vencida: 'Vencida', sin: 'Sin membresía', proxima: 'Empieza ' + fCorta(s.actual && s.actual.fecha_inicio) }[s.estado];
     const sub = s.actual ? (s.estado === 'vencida' ? `${s.actual.nombre} · venció ${fCorta(s.vence)}` : s.estado === 'activa' ? `${s.actual.nombre} · hasta ${fCorta(s.vence)}` : s.actual.nombre) : (s.telefono || '');
     return `<div class="fila" data-id="${s.id}"><div class="ini">${esc(iniciales(s.nombre))}</div>
-      <div class="nom"><b>${esc(s.nombre)}</b><small>${esc(sub)}</small></div>
+      <div class="nom"><b>${esc(s.nombre)}</b><small>${esc(s.gym ? [s.gym, s.actual && s.actual.nombre].filter(Boolean).join(' · ') : sub)}</small></div>
       <div class="der">${der || `<span class="est ${s.estado}">${esc(est)}</span>`}</div></div>`;
   }
   function enlazarFilas(cont){ cont.querySelectorAll('.fila[data-id]').forEach(f => f.onclick = () => abrirSocio(+f.dataset.id)); }
@@ -532,8 +597,8 @@
     const dias = Math.round((new Date(s.vence + 'T12:00:00') - new Date(D.hoy + 'T12:00:00')) / 864e5);
     const cuandoV = dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : 'el ' + fCorta(s.vence);
     const msg = tipo === 'vencida'
-      ? `Hola ${nombre}, te saluda ${D.gym}. Notamos que tu membresía${plan} terminó ${dias === 0 ? 'hoy' : dias === -1 ? 'ayer' : 'el ' + fCorta(s.vence)} y te extrañamos en el gym. ¿Te la renovamos para que retomes tu entrenamiento?`
-      : `Hola ${nombre}, te saluda ${D.gym}. Te recordamos que tu membresía${plan} vence ${cuandoV}. ¿Te la renovamos para que sigas entrenando sin pausa?`;
+      ? `Hola ${nombre}, te saluda ${s.gym || D.gym}. Notamos que tu membresía${plan} terminó ${dias === 0 ? 'hoy' : dias === -1 ? 'ayer' : 'el ' + fCorta(s.vence)} y te extrañamos en el gym. ¿Te la renovamos para que retomes tu entrenamiento?`
+      : `Hola ${nombre}, te saluda ${s.gym || D.gym}. Te recordamos que tu membresía${plan} vence ${cuandoV}. ¿Te la renovamos para que sigas entrenando sin pausa?`;
     const url = 'https://wa.me/' + (tel.length === 10 ? '52' + tel : tel) + '?text=' + encodeURIComponent(msg);
     return `<a class="wa" href="${esc(url)}" target="_blank" rel="noopener" title="Mandar recordatorio por WhatsApp" aria-label="WhatsApp a ${esc(s.nombre)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5 5 16.3A8.5 8.5 0 1 1 8 19.2Z"/><path d="M9 8.6c0 3.3 3 6.4 6.4 6.4l1.1-1.4-1.8-.9-.9.8c-1-.4-2.4-1.8-2.8-2.8l.8-.9-.9-1.8Z"/></svg></a>`;
   }
@@ -555,11 +620,13 @@
         <div class="kpi glass"><span class="etq">${esc(MESES[+mes.slice(5) - 1])}</span><b>${pesos(ingMes)}</b><small>ingresos del mes</small></div>
         <div class="kpi glass"><span class="etq">Por vencer</span><b>${pronto.length}</b><small>en los próximos 7 días</small></div>
       </div>
+      ${verTodos ? tarjetaGimnasios() : ''}
       <div class="dos">
         <div class="tarjeta glass"><h2>Vencen pronto</h2><p class="sub">Buen momento para recordarles su renovación.</p><div id="lPronto"></div></div>
         <div class="tarjeta glass"><h2>No han renovado</h2><p class="sub">Su membresía terminó en los últimos 30 días.</p><div id="lVencidos"></div></div>
       </div>
       ${D.fecha && (Date.now() - new Date(D.fecha.replace(' ', 'T'))) > 864e5 ? `<div class="tarjeta glass"><p class="sub" style="margin:0">Estos datos son de ${esc(cuando(D.fecha))}. Las copias se suben solo mientras Mekka está abierto en el gimnasio.</p></div>` : ''}`;
+    v.querySelectorAll('.sucu').forEach(b => b.onclick = () => abrirGym(gimnasios.find(g => g.k === b.dataset.k)));
     const lista = (arr, id, der) => { const c = $(id); c.innerHTML = arr.length ? arr.slice(0, 8).map(s => filaSocio(s, der && der(s))).join('') + (arr.length > 8 ? `<div class="fila" data-ver="${id}"><div class="nom"><small>Ver los ${arr.length}</small></div></div>` : '') : '<div class="vacio">Nadie por ahora.</div>'; enlazarFilas(c);
       const mas = c.querySelector('[data-ver]'); if(mas) mas.onclick = () => { filtro = id === 'lPronto' ? 'pronto' : 'vencida'; ir('socios'); }; };
     lista(pronto, 'lPronto', s => `<span class="est pronto">${esc(fCorta(s.vence))}</span>${botonWa(s)}`);
@@ -639,7 +706,7 @@
       </div>
       <div class="tarjeta glass" style="margin-top:14px"><h2>Últimos cobros</h2><p class="sub">${esc(MESES[m - 1])} ${a}</p><div id="lCobros"></div></div>`;
     $('meses').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mesSel = b.dataset.m; pintarIngresos(); });
-    if(D.vista) $('meses').insertAdjacentHTML('afterend', '<div class="aviso-vista">La vista rápida trae solo el mes en curso. Los meses anteriores están en el respaldo completo (botón del reloj arriba).</div>');
+    if(D.vista) $('meses').insertAdjacentHTML('afterend', '<div class="aviso-vista">La vista rápida trae solo el mes en curso. ${verTodos ? 'Para ver meses anteriores, entra a un gimnasio y abre su respaldo completo.' : 'Los meses anteriores están en el respaldo completo (botón del reloj arriba).'}</div>');
     const NOM = { efectivo: 'Efectivo', digital: 'Tarjeta / transf.', mp: 'Mercado Pago' };
     $('lCobros').innerHTML = del.length ? del.slice(0, 60).map(c => `<div class="fila" style="cursor:default"><div class="nom"><b>${esc(c.socio || c.concepto)}</b><small>${esc(c.socio ? c.concepto : 'Productos')} · ${esc(fCorta(c.fecha))}${c.hora ? ' ' + esc(c.hora) : ''} · ${NOM[c.metodo]}</small></div><div class="der"><b>${pesos(c.monto)}</b></div></div>`).join('')
       + (del.length > 60 ? `<div class="vacio">Y ${del.length - 60} cobros más.</div>` : '') : '<div class="vacio">Sin cobros en este mes.</div>';
